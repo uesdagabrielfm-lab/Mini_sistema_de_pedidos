@@ -7,6 +7,7 @@ from .models import Comercio, ItemPedido, Pedido, Producto
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 
+
 #-------------------------------
 #VISTA PARA MOSTRAR LA PAGINA DE INICIO CON LA LISTA DE COMERCIOS
 #-------------------------------
@@ -100,3 +101,13 @@ def api_estado_pedido(request, codigo):
             "pagado": pedido.pagado,
         }
     )
+
+#--------------------------------
+#VISTA PARA EL PANEL DEL COMERCIO (REQUIERE LOGIN)
+#--------------------------------
+
+@login_required
+def panel_comercio(request):
+    comercio = request.user.comercio
+    pedidos = comercio.pedidos.order_by("-creado_en")
+    return render(request, "core/panel_comercio.html", {"comercio": comercio, "pedidos": pedidos})
