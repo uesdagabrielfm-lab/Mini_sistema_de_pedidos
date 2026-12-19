@@ -56,19 +56,26 @@
 
     <script>
         const urlEstado = "{% url 'api_estado_pedido' pedido.codigo %}";
-        setInterval(async () => {
-            try {
-                const res = await fetch(urlEstado);
-                if (!res.ok) return;
-                const data = await res.json();
-                document.getElementById("badge-estado").textContent = data.estado_display;
-                const badgePago = document.getElementById("badge-pago");
-                if (data.pagado) {
-                    badgePago.textContent = "Pagado";
-                    badgePago.className = "badge pagado";
-                } else {
-                    badgePago.textContent = "Pago pendiente";
-                    badgePago.className = "badge pendiente";
-                }
-            } catch (e) {}
-        },
+        console.log("Polling activo hacia:", urlEstado);
+
+        setInterval(function () {
+            fetch(urlEstado)
+                .then(function (res) { return res.json(); })
+                .then(function (data) {
+                    console.log("Estado recibido:", data);
+                    document.getElementById("badge-estado").textContent = data.estado_display;
+                    const badgePago = document.getElementById("badge-pago");
+                    if (data.pagado) {
+                        badgePago.textContent = "Pagado";
+                        badgePago.className = "badge pagado";
+                    } else {
+                        badgePago.textContent = "Pago pendiente";
+                        badgePago.className = "badge pendiente";
+                    }
+                })
+                .catch(function (err) {
+                    console.error("Error consultando estado:", err);
+                });
+        }, 5000);
+    </script>
+</body>
