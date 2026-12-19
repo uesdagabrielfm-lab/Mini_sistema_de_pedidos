@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ comercio.nombre }} - Menú</title>
+    <style>
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { margin: 0; background: #f5f5f5; color: #222; padding-bottom: 90px; }
+        .container { max-width: 480px; margin: 0 auto; padding: 16px; }
+        header { background: #111; color: #fff; padding: 16px; text-align: center; }
+        header h1 { margin: 0; font-size: 1.3rem; }
+        .error { background: #fee2e2; color: #b91c1c; padding: 10px; border-radius: 8px; margin-bottom: 12px; }
+        .card { background: #fff; border-radius: 10px; padding: 12px; margin-bottom: 10px; display: flex; gap: 12px; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+        .card img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; }
+        .info { flex: 1; }
+        .info h3 { margin: 0 0 4px; font-size: 1rem; }
+        .precio { font-weight: bold; color: #16a34a; font-size: 0.95rem; }
+        .bs { font-size: 0.8rem; color: #666; }
+        .qty { display: flex; align-items: center; gap: 6px; }
+        .qty button { width: 32px; height: 32px; border: 1px solid #ccc; background: #fff; border-radius: 6px; font-size: 1.1rem; cursor: pointer; }
+        .qty input { width: 36px; text-align: center; border: none; font-size: 1rem; font-weight: bold; background: transparent; }
+        .datos { background: #fff; padding: 14px; border-radius: 10px; margin-top: 16px; }
+        .datos label { display: block; font-size: 0.9rem; margin-bottom: 4px; font-weight: 600; }
+        .datos input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; margin-bottom: 12px; font-size: 1rem; }
+        .footer-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #ddd; padding: 12px 16px; }
+        .footer-inner { max-width: 480px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+        .btn-submit { background: #16a34a; color: #fff; border: none; padding: 12px 20px; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>{{ comercio.nombre }}</h1>
+    </header>
+
+    <div class="container">
+        {% if error %}
+            <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" id="pedido-form">
+            {% csrf_token %}
+
+            {% for producto in productos %}
+            <div class="card">
+                {% if producto.foto %}
+                    <img src="{{ producto.foto.url }}" alt="{{ producto.nombre }}">
+                {% endif %}
+                <div class="info">
+                    <h3>{{ producto.nombre }}</h3>
+                    <div class="precio">${{ producto.precio_usd }}</div>
+                    <div class="bs" data-usd="{{ producto.precio_usd }}"></div>
+                </div>
+                <div class="qty">
+                    <button type="button" onclick="cambiarQty('{{ producto.id }}', -1)">-</button>
+                    <input type="number" id="qty_{{ producto.id }}" name="qty_{{ producto.id }}" value="0" min="0" data-precio="{{ producto.precio_usd }}" readonly>
+                    <button type="button" onclick="cambiarQty('{{ producto.id }}', 1)">+</button>
+                </div>
+            </div>
+            {% empty %}
+                <p>Este comercio no tiene productos disponibles en este momento.</p>
+            {% endfor %}
+
+            <div class="datos">
+                <label for="cliente_nombre">Tu nombre</label>
+                <input type="text" id="cliente_nombre" name="cliente_nombre" required placeholder="Ej. María Pérez">
+
+                <label for="cliente_telefono">Teléfono</label>
+                <input type="tel" id="cliente_telefono" name="cliente_telefono" required placeholder="Ej. 0414-1234567">
+            </div>
+
+            <div class="footer-bar">
+                <div class="footer-inner">
+                    <div>
+                        <strong id="total-usd">$0.00</strong>
+                        <div class="bs" id="total-bs">Bs. 0.00</div>
+                    </div>
+                    <button type="submit" class="btn-submit">Confirmar pedido</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        const TASA_BS = parseFloat("{{ tasa_bs }}");
+
+        // Mostrar precio en Bs de cada producto
+        document.querySelectorAll(".bs[data-usd]").forEach(el => {
+            const usd = parseFloat(el.dataset.usd);
+            el.textContent = `Bs. ${(usd * TASA_BS).toFixed(2)}`;
+        });
+
+        function cambiarQty(id, delta) {
+            const input = document.getElementById(`qty_${id}`);
+            const nuevo = Math.max(0, parseInt(input.value || "0") + delta);
+            input.value = nuevo;
+            actualizarTotal();
+        }
+
+        function actualizarTotal() {
+            let totalUsd = 0;
+            document.querySelectorAll('input[name^="qty_"]').forEach(input => {
+                const qty = parseInt(input.value || "0");
+                const precio = parseFloat(input.dataset.precio);
+                totalUsd += qty * precio;
+            });
+            document.getElementById("total-usd").textContent = `$${totalUsd.toFixed(2)}`;
+            document.getElementById("total-bs").textContent = `Bs. ${(totalUsd * TASA_BS).toFixed(2)}`;
+        }
+    </script>
+</body>
+</html>
