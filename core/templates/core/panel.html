@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel - {{ comercio.nombre }}</title>
+    <style>
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { margin: 0; background: #f5f5f5; color: #222; }
+        header { background: #111; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { margin: 0; font-size: 1.2rem; }
+        .actions { display: flex; gap: 10px; align-items: center; }
+        .actions a { color: #93c5fd; text-decoration: none; font-size: 0.9rem; }
+        .btn-logout { background: #ef4444; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+        .container { max-width: 900px; margin: 20px auto; padding: 0 16px; }
+        .card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+        .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+        .badge { padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: bold; }
+        .pagado { background: #dcfce7; color: #15803d; }
+        .pendiente { background: #fef3c7; color: #b45309; }
+        ul { margin: 8px 0; padding-left: 18px; }
+        .estado-form { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+        select { padding: 8px; border-radius: 6px; border: 1px solid #ccc; }
+        .btn-save { background: #2563eb; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>{{ comercio.nombre }} — Pedidos</h1>
+        <div class="actions">
+            <a href="{% url 'menu_comercio' comercio.id %}" target="_blank">Ver menú público</a>
+            <form method="post" action="{% url 'panel_logout' %}" style="margin:0;">
+                {% csrf_token %}
+                <button type="submit" class="btn-logout">Salir</button>
+            </form>
+        </div>
+    </header>
+
+    <div class="container">
+        {% for pedido in pedidos %}
+        <div class="card">
+            <div class="top">
+                <div>
+                    <strong>{{ pedido.codigo }}</strong> — {{ pedido.cliente_nombre }} ({{ pedido.cliente_telefono }})
+                </div>
+                <div>
+                    <span class="badge {% if pedido.pagado %}pagado{% else %}pendiente{% endif %}">
+                        {% if pedido.pagado %}Pagado{% else %}Pendiente de pago{% endif %}
+                    </span>
+                    <strong>${{ pedido.total_usd }}</strong>
+                </div>
+            </div>
+
+            <ul>
+                {% for item in pedido.items.all %}
+                    <li>{{ item.cantidad }}x {{ item.producto.nombre }} (${{ item.subtotal_usd }})</li>
+                {% endfor %}
+            </ul>
+
+            <form method="post" action="{% url 'cambiar_estado_pedido' pedido.id %}" class="estado-form">
+                {% csrf_token %}
+                <label for="estado_{{ pedido.id }}">Estado:</label>
+                <select name="estado" id="estado_{{ pedido.id }}">
+                    {% for valor, etiqueta in estados %}
+                        <option value="{{ valor }}" {% if pedido.estado == valor %}selected{% endif %}>
+                            {{ etiqueta }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn-save">Actualizar</button>
+            </form>
+        </div>
+        {% empty %}
+            <p>Todavía no hay pedidos para este comercio.</p>
+        {% endfor %}
+    </div>
+</body>
+</html>

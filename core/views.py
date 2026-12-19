@@ -1,9 +1,11 @@
 from decimal import Decimal
 from django.conf import settings
 from django.db import transaction
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from .models import Comercio, ItemPedido, Pedido, Producto
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 
 #-------------------------------
 #VISTA PARA MOSTRAR LA PAGINA DE INICIO CON LA LISTA DE COMERCIOS
